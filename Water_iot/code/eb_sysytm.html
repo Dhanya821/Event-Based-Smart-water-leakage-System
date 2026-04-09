@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>EB Monitor</title>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #111;
+  color: white;
+}
+.card {
+  background: #222;
+  padding: 10px;
+  margin: 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+canvas {
+  background: #000;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>EB Line Monitor</h2>
+
+<div class="card">A: <span id="A">0</span> V</div>
+<div class="card">B: <span id="B">0</span> V</div>
+<div class="card">C: <span id="C">0</span> V</div>
+<div class="card">I: <span id="I">0</span> A</div>
+
+<h3 id="msg">Status</h3>
+
+<canvas id="graph" width="400" height="200"></canvas>
+
+<script>
+var ws = new WebSocket("ws://" + location.hostname + ":81/");
+
+let canvas = document.getElementById("graph");
+let ctx = canvas.getContext("2d");
+
+let data = [];
+
+function drawGraph() {
+  ctx.clearRect(0, 0, 400, 200);
+
+  ctx.beginPath();
+  ctx.strokeStyle = "lime";
+
+  for(let i=0;i<data.length;i++){
+    let x = i * 40;
+    let y = 200 - data[i]*10;
+
+    if(i==0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  }
+
+  ctx.stroke();
+}
+
+ws.onmessage = function(event) {
+  let d = JSON.parse(event.data);
+
+  document.getElementById("A").innerHTML = d.A.toFixed(2);
+  document.getElementById("B").innerHTML = d.B.toFixed(2);
+  document.getElementById("C").innerHTML = d.C.toFixed(2);
+  document.getElementById("I").innerHTML = d.I.toFixed(2);
+  document.getElementById("msg").innerHTML = d.msg;
+
+  if(data.length > 10) data.shift();
+  data.push(d.A);
+
+  drawGraph();
+};
+</script>
+
+</body>
+</html>
